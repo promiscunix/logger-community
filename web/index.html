@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111019">
+  <meta name="description" content="Quick, local-first capture for your Markdown vault.">
+  <title>Logger · PromiscUnix</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/flat-emblem.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/fonts/Fredoka-Variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to Capture</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand" translate="no">
+        <img class="brand-emblem" src="/assets/glass-emblem.png" width="901" height="623" alt="" fetchpriority="high">
+        <div class="brand-type"><span class="brand-owner">PromiscUnix</span><h1>Logger</h1></div>
+      </div>
+      <nav class="header-actions" aria-label="Logger tools">
+        <button id="browse" class="quiet" type="button" aria-haspopup="dialog">Browse</button>
+        <button id="settings" class="quiet" type="button" aria-haspopup="dialog">Settings <span class="settings-symbol" aria-hidden="true">⚙</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="capture-heading"><h2>Quick Capture</h2><p id="date" class="technical"></p></div>
+    <form id="capture">
+      <fieldset class="modes">
+        <legend class="sr-only">Capture Mode</legend>
+        <label><input type="radio" name="mode" value="new" checked><span id="newLabel">New Log</span></label>
+        <label><input type="radio" name="mode" value="note"><span id="noteLabel">New Note</span></label>
+        <label id="promotionMode" hidden><input type="radio" name="mode" value="promote" disabled><span>Promote</span></label>
+        <label><input type="radio" name="mode" value="append"><span>Append<span class="wide-label"> to note</span></span></label>
+      </fieldset>
+
+      <div id="titleRow" class="context-row" hidden>
+        <label for="noteTitle">Note title</label>
+        <input id="noteTitle" name="noteTitle" type="text" autocomplete="off" placeholder="e.g. Workshop notes…" disabled>
+      </div>
+      <div id="targetRow" class="context-row target-row" hidden>
+        <span id="targetLabel">Append to</span>
+        <button id="target" type="button" class="target-button" aria-labelledby="targetLabel target" aria-haspopup="dialog">Choose note…</button>
+      </div>
+
+      <section id="captureContext" class="context-row" hidden aria-labelledby="originalLabel">
+        <h3 id="originalLabel">Original capture (kept)</h3>
+        <p id="originalCapture"></p>
+        <p class="setting-help">Promotion updates this exact file. Its existing body and properties stay intact.</p>
+        <button id="refreshPromotion" class="path" type="button">Reload capture version (keep edits)</button>
+      </section>
+      <section class="entry-surface" aria-label="Capture Editor">
+        <div class="editor-heading"><label id="entryLabel" for="logThought">Log entry</label><span id="entryKind" class="technical" aria-hidden="true">Single Line</span></div>
+        <input id="logThought" name="logThought" type="text" placeholder="What’s on your mind…" autocomplete="off" aria-describedby="entryHint" required>
+        <textarea id="thought" name="thought" rows="6" placeholder="Add note text…" autocomplete="off" aria-describedby="entryHint" hidden disabled></textarea>
+        <div class="capture-bar">
+          <div class="destination-group"><span id="destinationLabel" class="technical destination-label">Destination</span><button id="destination" class="path" type="button" title="Choose destination folder" aria-labelledby="destinationLabel destination" aria-haspopup="dialog"></button></div>
+          <button class="primary capture-action" id="save" type="submit"><span id="captureLabel">Capture</span><span id="captureKey" aria-hidden="true">↵</span></button>
+        </div>
+      </section>
+      <p id="entryHint" class="entry-hint"><kbd id="entryShortcut">Enter</kbd><span id="entryHelp"> to capture. One thought, one line.</span></p>
+      <div class="queue-line"><span id="pending" role="status"></span><button id="recover" type="button" hidden>Edit rejected capture</button></div>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </form>
+    <noscript><p class="noscript-warning">JavaScript is required to capture. Nothing has been saved.</p></noscript>
+  </main>
+
+  <dialog id="preferences" aria-labelledby="preferencesTitle">
+    <h2 id="preferencesTitle">Capture Settings</h2>
+    <p id="vaultSetting" class="technical"></p>
+    <div id="vaultChooser" hidden>
+      <label class="setting-label" for="vaultPath">Folder or vault on this server</label>
+      <input id="vaultPath" name="vaultPath" type="text" autocomplete="off" spellcheck="false" placeholder="/path/to/folder…" aria-describedby="vaultHelp">
+      <div class="setting-actions"><button id="vaultPicker" type="button" aria-haspopup="dialog" disabled>Browse folders</button><button id="applyVault" type="button" disabled>Use folder</button></div>
+    </div>
+    <p id="vaultHelp" class="setting-help">The server account must have access. Folder selection is local-only and must be enabled at launch. Queued captures keep their original vault.</p>
+    <label class="setting-label" for="folderSetting">Log destination folder</label><button id="folderSetting" type="button" aria-haspopup="dialog"></button>
+    <label class="setting-label" for="templateSetting">Log template</label><button id="templateSetting" type="button" aria-haspopup="dialog"></button>
+    <label class="setting-label" for="logFilename">Log filename format</label>
+    <input id="logFilename" name="logFilename" type="text" autocomplete="off" spellcheck="false" aria-describedby="logPreview formatHelp">
+    <p id="logPreview" class="technical"></p>
+    <label class="setting-label" for="noteFolderSetting">Note destination folder</label><button id="noteFolderSetting" type="button" aria-haspopup="dialog"></button>
+    <label class="setting-label" for="noteTemplateSetting">Note template</label><button id="noteTemplateSetting" type="button" aria-haspopup="dialog"></button>
+    <label class="setting-label" for="noteFilename">Note filename format</label>
+    <input id="noteFilename" name="noteFilename" type="text" autocomplete="off" spellcheck="false" aria-describedby="notePreview formatHelp">
+    <p id="notePreview" class="technical"></p>
+    <p id="formatHelp" class="setting-help">Use {{DATE}}, {{TIME:HH_mm_ss_SSS}} and safe filename literals. Logger adds .md and protects collisions.</p>
+    <div class="progression-settings">
+      <label class="check-label"><input id="progressionEnabled" name="progressionEnabled" type="checkbox"> Enable note progression</label>
+      <label class="setting-label" for="progression">Progression names</label>
+      <input id="progression" name="progression" type="text" autocomplete="off" spellcheck="false" aria-describedby="progressionHelp">
+      <button id="progressionPreset" class="path" type="button">Use Lead → Finding preset</button>
+      <p id="progressionHelp" class="setting-help">Separate names with →. Only the first transition is actionable; later stages are reference.</p>
+    </div>
+    <p id="settingsStatus" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="done" type="button" class="primary">Save settings</button></div>
+  </dialog>
+  <dialog id="picker" aria-labelledby="pickerTitle">
+    <h2 id="pickerTitle"></h2>
+    <div class="location"><button id="up" type="button" aria-label="Parent folder">↑</button><span id="location"></span></div>
+    <button id="rootHome" class="path" type="button" hidden>Allowed folders</button>
+    <div id="items" aria-live="polite"></div>
+    <div class="actions"><button id="cancel" type="button" class="quiet">Cancel</button><button id="none" type="button" hidden>None</button><button id="choose" type="button" class="primary">Use this folder</button></div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="viewerTitle">
+    <div class="viewer-heading"><h2 id="viewerTitle">Note Viewer</h2><button id="viewerClose" type="button" class="quiet">Close</button></div>
+    <p id="viewerPath" class="technical"></p>
+    <div class="viewer-modes" role="group" aria-label="Note mode"><button id="viewerView" type="button" aria-pressed="true">View</button><button id="viewerEdit" type="button" aria-pressed="false">Edit</button></div>
+    <section class="viewer-content" tabindex="0" aria-label="Note contents">
+      <section id="viewerCapture" aria-labelledby="viewerCaptureLabel" hidden><h3 id="viewerCaptureLabel">Original capture</h3><p id="viewerCaptureText"></p></section>
+      <div id="viewerBody" class="markdown"></div>
+      <div id="viewerEditor" hidden>
+        <details id="viewerPropertiesPanel" hidden><summary>Properties</summary>
+          <label class="check-label"><input id="viewerHasYaml" name="hasYaml" type="checkbox"> Include YAML header</label>
+          <label class="setting-label" for="viewerYaml">Raw YAML (without --- fences)</label>
+          <textarea id="viewerYaml" name="yaml" rows="6" autocomplete="off" spellcheck="false" aria-describedby="viewerYamlHelp"></textarea>
+          <p id="viewerYamlHelp" class="setting-help">Uncheck to remove the header. An untouched empty header is preserved.</p>
+        </details>
+        <label class="setting-label" for="viewerBodyEdit">Markdown body</label>
+        <textarea id="viewerBodyEdit" name="body" rows="12" autocomplete="off" aria-describedby="viewerEditHelp"></textarea>
+        <p id="viewerEditHelp" class="setting-help">View previews your draft. Only Save writes to this same file. Edits are not queued offline.</p>
+      </div>
+    </section>
+    <p id="viewerStatus" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="viewerBack" type="button">Back</button><button id="viewerCancelEdit" type="button" hidden>Cancel</button><button id="viewerSave" type="button" class="primary" hidden>Save</button><button id="viewerPromote" type="button" aria-describedby="viewerStatus">Promote</button></div>
+  </dialog>
+</body>
+</html>
